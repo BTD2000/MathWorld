@@ -73,6 +73,13 @@
               <button type="submit" class="btn btn-primary">Create account</button>
             </form>
 
+            <div id="verificationSection" hidden>
+              <label>Email verification code
+                <input type="text" id="verificationCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+              </label>
+              <button type="button" id="verifyEmailButton" class="btn btn-primary">Verify email</button>
+            </div>
+
             <p id="message" class="auth-message" role="status"></p>
             <p class="auth-switch">Already have an account? <a href="login.html">Log in</a></p>
           </div>
