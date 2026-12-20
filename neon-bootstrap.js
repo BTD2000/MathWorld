@@ -1,9 +1,9 @@
 /*
  * MathWorld Neon test client.
  * This branch uses the isolated Neon "mathworld-test" branch.
- * The Supabase-compatible Neon SDK keeps the existing .from() / .rpc() query API.
+ * Database queries retain the existing .from() / .rpc() API.
  */
-const SDK_URL = "https://esm.sh/@neon/neon-js@0.10.3/supabase?bundle";
+const SDK_URL = "https://esm.sh/@neon/neon-js@0.10.3?bundle";
 
 const NEON_AUTH_URL =
   "https://ep-restless-breeze-billsjx2.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth";
@@ -23,14 +23,112 @@ function showStartupError(error) {
 try {
   const { createClient } = await import(SDK_URL);
 
-  // allowAnonymous enables public read policies through Neon's anonymous JWT.
-  window.db = createClient({
+  const neonClient = createClient({
     auth: {
       url: NEON_AUTH_URL,
       allowAnonymous: true
     },
     dataApi: {
       url: NEON_DATA_API_URL
+    }
+  });
+
+  const neonAuth = neonClient.auth;
+
+  // Keep the existing page scripts on their familiar Supabase-style auth method
+  // names while using Neon's native Better Auth client underneath.
+  const authFacade = {
+    async getSession() {
+      const result = await neonAuth.getSession();
+      return {
+        data: { session: result.data?.session ?? null },
+        error: result.error ?? null
+      };
+    },
+
+    async getUser() {
+      const result = await neonAuth.getSession();
+      return {
+        data: { user: result.data?.user ?? null },
+        error: result.error ?? null
+      };
+    },
+
+    async signUp({ email, password, options = {} }) {
+      const result = await neonAuth.signUp.email({
+        email,
+        password,
+        name: options.data?.username || options.data?.displayName || "MathWorld Member"
+      });
+
+      if (result.error) {
+        return { data: { user: null, session: null }, error: result.error };
+      }
+
+      const sessionResult = await neonAuth.getSession();
+      return {
+        data: {
+          user: result.data?.user ?? sessionResult.data?.user ?? null,
+          session: sessionResult.data?.session ?? null
+        },
+        error: sessionResult.error ?? null
+      };
+    },
+
+    async signInWithPassword({ email, password }) {
+      const result = await neonAuth.signIn.email({ email, password });
+
+      if (result.error) {
+        return { data: { user: null, session: null }, error: result.error };
+      }
+
+      const sessionResult = await neonAuth.getSession();
+      return {
+        data: {
+          user: sessionResult.data?.user ?? result.data?.user ?? null,
+          session: sessionResult.data?.session ?? null
+        },
+        error: sessionResult.error ?? null
+      };
+    },
+
+    async verifyOtp({ email, token, type }) {
+      if (type !== "signup") {
+        return {
+          data: { user: null, session: null },
+          error: new Error("Only signup email verification is enabled in this preview.")
+        };
+      }
+
+      const result = await neonAuth.emailOtp.verifyEmail({
+        email,
+        otp: token
+      });
+
+      if (result.error) {
+        return { data: { user: null, session: null }, error: result.error };
+      }
+
+      const sessionResult = await neonAuth.getSession();
+      return {
+        data: {
+          user: sessionResult.data?.user ?? result.data?.user ?? null,
+          session: sessionResult.data?.session ?? null
+        },
+        error: sessionResult.error ?? null
+      };
+    },
+
+    signOut() {
+      return neonAuth.signOut();
+    }
+  };
+
+  window.db = new Proxy(neonClient, {
+    get(target, property) {
+      if (property === "auth") return authFacade;
+      const value = Reflect.get(target, property, target);
+      return typeof value === "function" ? value.bind(target) : value;
     }
   });
 
