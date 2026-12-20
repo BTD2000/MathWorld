@@ -1,68 +1,73 @@
 /* =====================================================
    FILE: auth.js
-   PURPOSE: Handle user sign-up, login, and password recovery.
+   PURPOSE: Handle Neon email sign-up, OTP verification, and login.
    ===================================================== */
 
-const mode = document.body.dataset.mode; // "login" or "signup"
+const mode = document.body.dataset.mode;
 const authForm = document.getElementById("authForm");
 const message = document.getElementById("message");
 const forgotPasswordButton = document.getElementById("forgotPasswordButton");
+const verificationSection = document.getElementById("verificationSection");
+const verificationCode = document.getElementById("verificationCode");
+const verifyEmailButton = document.getElementById("verifyEmailButton");
 
-function showMessage(text, isError) {
+const PENDING_SIGNUP_KEY = "mathworld_pending_signup";
+
+function showMessage(text, isError = false) {
   message.textContent = text;
   message.classList.toggle("error", Boolean(isError));
 }
 
-// ---------- Forgot password ----------
+function getPendingSignup() {
+  try {
+    return JSON.parse(localStorage.getItem(PENDING_SIGNUP_KEY) || "null");
+  } catch {
+    return null;
+  }
+}
+
+async function createProfile(username) {
+  const { error } = await db.rpc("create_my_profile", {
+    chosen_username: username
+  });
+
+  if (error) {
+    if (error.code === "23505") {
+      throw new Error("That username is already taken. Please choose another one.");
+    }
+    throw error;
+  }
+}
+
+// Password reset is temporarily disabled in this migration preview.
+// Neon Managed Auth does not support the old Supabase updateUser password flow.
 if (forgotPasswordButton) {
-  forgotPasswordButton.addEventListener("click", async function () {
-    showMessage("", false);
-    const email = document.getElementById("email").value.trim();
-
-    if (!email) {
-      showMessage("Enter your email address first.", true);
-      document.getElementById("email").focus();
-      return;
-    }
-
-    forgotPasswordButton.disabled = true;
-    try {
-      const redirectTo = "update-password.html";
-      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo });
-      if (error) {
-        showMessage(error.message, true);
-      } else {
-        showMessage("If an account exists for this email, a password-reset link will be sent. Check your inbox.", false);
-      }
-    } catch (error) {
-      console.error(error);
-      showMessage("Could not send the reset email. Please try again.", true);
-    } finally {
-      forgotPasswordButton.disabled = false;
-    }
+  forgotPasswordButton.addEventListener("click", () => {
+    showMessage(
+      "Password recovery is not available in this Neon test preview yet. Please use an account whose password you know.",
+      true
+    );
   });
 }
 
-// Show errors from failed or expired email links.
-(function () {
-  const fromHash = window.location.hash.replace(/^#/, "");
-  const fromQuery = window.location.search.replace(/^\?/, "");
-  const params = new URLSearchParams(fromHash || fromQuery);
-  const description = params.get("error_description");
-  if (description) {
-    showMessage(description + " Please sign up again to get a new confirmation link.", true);
-  }
-})();
-
 // Already logged in? Go to the home page.
 (async function () {
-  const user = await getVerifiedUser();
-  if (user) window.location.replace("index.html");
+  try {
+    const user = await getVerifiedUser();
+    if (user) window.location.replace("index.html");
+  } catch (error) {
+    console.error("Session check failed:", error);
+  }
 })();
 
 async function handleSignup(email, password) {
   const username = document.getElementById("username").value.trim();
   const confirmation = document.getElementById("confirmPassword").value;
+
+  if (!/^[A-Za-z0-9_]{3,30}$/.test(username)) {
+    showMessage("Use 3 to 30 letters, numbers or underscores for your username.", true);
+    return;
+  }
 
   if (password !== confirmation) {
     showMessage("The two passwords do not match.", true);
@@ -73,15 +78,12 @@ async function handleSignup(email, password) {
     email,
     password,
     options: {
-      data: { username },
-      emailRedirectTo: "login.html"
+      data: { username }
     }
   });
 
   if (error) {
-    showMessage(error.message.includes("Database error")
-      ? "Could not create the account. That username may already be taken."
-      : error.message, true);
+    showMessage(error.message, true);
     return;
   }
 
@@ -89,78 +91,106 @@ async function handleSignup(email, password) {
     showMessage("This email is already registered. Try logging in instead.", true);
     return;
   }
+
+  localStorage.setItem(PENDING_SIGNUP_KEY, JSON.stringify({ email, username }));
+
   if (data.session) {
-    window.location.href = "index.html";
+    try {
+      await createProfile(username);
+      localStorage.removeItem(PENDING_SIGNUP_KEY);
+      window.location.replace("index.html");
+    } catch (profileError) {
+      showMessage(profileError.message || "Your account was created, but its profile could not be created.", true);
+    }
     return;
   }
 
-  authForm.reset();
-  showMessage("Account created. Check your email and click the confirmation link, then log in.", false);
+  authForm.hidden = true;
+  if (verificationSection) verificationSection.hidden = false;
+  showMessage("A verification code has been sent to your email. Enter it below to finish creating your account.");
 }
 
+if (verifyEmailButton) {
+  verifyEmailButton.addEventListener("click", async () => {
+    const pending = getPendingSignup();
+    const token = verificationCode?.value.trim();
 
-async function handleLogin(identifier, password) {
-  // If the user entered an email, use normal login.
-  if (identifier.includes("@")) {
-    const { error } = await db.auth.signInWithPassword({
-      email: identifier,
-      password
-    });
-
-    if (error) {
-      showMessage(
-        error.message.toLowerCase().includes("email not confirmed")
-          ? "Please confirm your email first. Check your inbox."
-          : error.message,
-        true
-      );
+    if (!pending?.email || !pending?.username) {
+      showMessage("Signup details were not found. Please start again.", true);
+      return;
+    }
+    if (!token) {
+      showMessage("Enter the verification code from your email.", true);
+      verificationCode?.focus();
       return;
     }
 
-    window.location.href = "index.html";
-    return;
-  }
+    verifyEmailButton.disabled = true;
+    try {
+      const { error } = await db.auth.verifyOtp({
+        email: pending.email,
+        token,
+        type: "signup"
+      });
 
-  // Otherwise, use the username-to-email Edge Function.
-  const { data, error } = await db.functions.invoke(
-    "username-to-email",
-    {
-      body: {
-        username: identifier,
-        password
-      }
+      if (error) throw error;
+
+      await createProfile(pending.username);
+      localStorage.removeItem(PENDING_SIGNUP_KEY);
+      window.location.replace("index.html");
+    } catch (error) {
+      console.error("Email verification failed:", error);
+      showMessage(error.message || "Could not verify the code. Check it and try again.", true);
+    } finally {
+      verifyEmailButton.disabled = false;
     }
-  );
-
-  if (error || !data?.session) {
-    showMessage("Invalid username or password.", true);
-    return;
-  }
-
-  // Save the returned session in the browser's Supabase client.
-  const { error: sessionError } = await db.auth.setSession({
-    access_token: data.session.access_token,
-    refresh_token: data.session.refresh_token
   });
-
-  if (sessionError) {
-    showMessage("Could not complete login. Please try again.", true);
-    return;
-  }
-
-  window.location.href = "index.html";
 }
 
-authForm.addEventListener("submit", async function (event) {
+async function handleLogin(email, password) {
+  if (!email.includes("@")) {
+    showMessage("Please log in with your email address. Username login is not available in this migration preview.", true);
+    return;
+  }
+
+  const { error } = await db.auth.signInWithPassword({ email, password });
+
+  if (error) {
+    showMessage(
+      error.message.toLowerCase().includes("email not verified") ||
+      error.message.toLowerCase().includes("email not confirmed")
+        ? "Please verify your email address first."
+        : "Invalid email or password.",
+      true
+    );
+    return;
+  }
+
+  const user = await getVerifiedUser();
+  if (!user) {
+    showMessage("Your profile could not be loaded. Please contact the site administrator.", true);
+    await db.auth.signOut();
+    return;
+  }
+
+  window.location.replace("index.html");
+}
+
+authForm.addEventListener("submit", async event => {
   event.preventDefault();
-  showMessage("", false);
+  showMessage("");
+
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
   const submitButton = authForm.querySelector("button[type='submit']");
+
   submitButton.disabled = true;
   try {
     if (mode === "signup") await handleSignup(email, password);
     else await handleLogin(email, password);
+  } catch (error) {
+    console.error("Authentication error:", error);
+    showMessage(error.message || "Something went wrong. Please try again.", true);
   } finally {
     submitButton.disabled = false;
   }
