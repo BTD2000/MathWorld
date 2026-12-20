@@ -127,21 +127,33 @@ if (verifyEmailButton) {
 
     verifyEmailButton.disabled = true;
     try {
-      const { error } = await db.auth.verifyOtp({
-        email: pending.email,
-        token,
-        type: "signup"
-      });
+      // Verification may already have succeeded in another tab or on an
+      // earlier click. Neon OTPs are single-use, so check for the matching
+      // authenticated session before submitting the code again.
+      const { data: existingUserData, error: sessionCheckError } = await db.auth.getUser();
+      const existingEmail = existingUserData?.user?.email?.toLowerCase();
+      const pendingEmail = pending.email.toLowerCase();
 
-      // OTPs are single-use. If an earlier click already verified this
-      // account, a repeated submission can return "Invalid OTP" even though
-      // the matching user now has a valid session. Only continue in that
-      // case when the signed-in email matches this pending signup.
-      if (error) {
-        const { data: userData } = await db.auth.getUser();
-        const signedInEmail = userData?.user?.email?.toLowerCase();
-        if (signedInEmail !== pending.email.toLowerCase()) {
-          throw error;
+      if (sessionCheckError) {
+        throw sessionCheckError;
+      }
+
+      if (existingEmail !== pendingEmail) {
+        const { error } = await db.auth.verifyOtp({
+          email: pending.email,
+          token,
+          type: "signup"
+        });
+
+        // Verification can complete between the session check and the OTP
+        // request (for example, in another tab). Accept the result only if
+        // Neon now reports a session for this exact pending email.
+        if (error) {
+          const { data: userData, error: userError } = await db.auth.getUser();
+          const signedInEmail = userData?.user?.email?.toLowerCase();
+          if (userError || signedInEmail !== pendingEmail) {
+            throw error;
+          }
         }
       }
 
