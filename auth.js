@@ -133,7 +133,17 @@ if (verifyEmailButton) {
         type: "signup"
       });
 
-      if (error) throw error;
+      // OTPs are single-use. If an earlier click already verified this
+      // account, a repeated submission can return "Invalid OTP" even though
+      // the matching user now has a valid session. Only continue in that
+      // case when the signed-in email matches this pending signup.
+      if (error) {
+        const { data: userData } = await db.auth.getUser();
+        const signedInEmail = userData?.user?.email?.toLowerCase();
+        if (signedInEmail !== pending.email.toLowerCase()) {
+          throw error;
+        }
+      }
 
       await createProfile(pending.username);
       localStorage.removeItem(PENDING_SIGNUP_KEY);
