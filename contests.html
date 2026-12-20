@@ -24,8 +24,6 @@
     <link rel="stylesheet" href="style.css">
 
     <!-- Supabase -->
-    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-
     <!-- KaTeX -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 
@@ -34,13 +32,13 @@
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
     <!-- BBCode -->
-    <script defer src="bbcode.js"></script>
+    <script type="application/x-neon-script" data-neon-src="bbcode.js"></script>
 
     <!-- Core JavaScript -->
-    <script defer src="supabase-client.js"></script>
-    <script defer src="layout.js"></script>
-    <script defer src="auth-ui.js"></script>
-    <script defer src="script.js"></script>
+    
+    <script type="application/x-neon-script" data-neon-src="layout.js"></script>
+    <script type="application/x-neon-script" data-neon-src="auth-ui.js"></script>
+    <script type="application/x-neon-script" data-neon-src="script.js"></script>
 
 </head>
 <body>
@@ -62,5 +60,6 @@
 
     </div>
 
+    <script type="module" src="neon-bootstrap.js"></script>
 </body>
 </html>
