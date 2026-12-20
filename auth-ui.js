@@ -3,7 +3,7 @@
    PURPOSE: Verify Neon sessions and update shared navigation.
    ===================================================== */
 
-const PENDING_SIGNUP_KEY = "mathworld_pending_signup";
+const AUTH_UI_PENDING_SIGNUP_KEY = "mathworld_pending_signup";
 
 async function loadVerifiedUser() {
   if (typeof db === "undefined") return null;
@@ -29,7 +29,7 @@ async function loadVerifiedUser() {
   if (!profile && !profileError) {
     let pending = null;
     try {
-      pending = JSON.parse(localStorage.getItem(PENDING_SIGNUP_KEY) || "null");
+      pending = JSON.parse(localStorage.getItem(AUTH_UI_PENDING_SIGNUP_KEY) || "null");
     } catch {
       pending = null;
     }
@@ -43,7 +43,7 @@ async function loadVerifiedUser() {
       });
 
       if (!createError) {
-        localStorage.removeItem(PENDING_SIGNUP_KEY);
+        localStorage.removeItem(AUTH_UI_PENDING_SIGNUP_KEY);
         const result = await db
           .from("profiles")
           .select("username, role")
