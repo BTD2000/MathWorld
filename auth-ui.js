@@ -34,16 +34,22 @@ async function loadVerifiedUser() {
       pending = null;
     }
 
-    if (
-      pending?.username &&
-      pending?.email?.toLowerCase() === user.email?.toLowerCase()
-    ) {
+    const pendingMatchesUser =
+      pending?.email?.toLowerCase() === user.email?.toLowerCase();
+    const usernameToCreate = pendingMatchesUser ? pending.username : user.name;
+
+    // The signup stores the chosen username as Neon Auth's display name too,
+    // so profile creation can still finish if email verification happened
+    // in another tab or on another device.
+    if (/^[A-Za-z0-9_]{3,30}$/.test(usernameToCreate || "")) {
       const { error: createError } = await db.rpc("create_my_profile", {
-        chosen_username: pending.username
+        chosen_username: usernameToCreate
       });
 
       if (!createError) {
-        localStorage.removeItem(AUTH_UI_PENDING_SIGNUP_KEY);
+        if (pendingMatchesUser) {
+          localStorage.removeItem(AUTH_UI_PENDING_SIGNUP_KEY);
+        }
         const result = await db
           .from("profiles")
           .select("username, role")
