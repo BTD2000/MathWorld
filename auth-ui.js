@@ -74,10 +74,11 @@ async function loadVerifiedUser() {
   return user;
 }
 
-let verifiedUserPromise = null;
+// Do not cache the result: authentication can change while a page is
+// open (for example, the login page first checks an anonymous session and
+// then the user signs in). A cached null would incorrectly survive login.
 function getVerifiedUser() {
-  if (!verifiedUserPromise) verifiedUserPromise = loadVerifiedUser();
-  return verifiedUserPromise;
+  return loadVerifiedUser();
 }
 
 // Update the shared navigation for signed-in users.
