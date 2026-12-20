@@ -17,15 +17,6 @@ const usernameMessage = document.getElementById("usernameMessage");
 const solutionsStatus = document.getElementById("solutionsStatus");
 const solutionList = document.getElementById("solutionList");
 
-const emailForm = document.getElementById("emailForm");
-const newEmailInput = document.getElementById("newEmailInput");
-const emailCurrentPassword = document.getElementById("emailCurrentPassword");
-const emailMessage = document.getElementById("emailMessage");
-
-const passwordForm = document.getElementById("passwordForm");
-const passwordCurrentPassword = document.getElementById("passwordCurrentPassword");
-const passwordMessage = document.getElementById("passwordMessage");
-
 const MAX_SOLUTIONS = 100;
 let currentUser = null;
 
@@ -129,94 +120,6 @@ usernameForm.addEventListener("submit", async function (event) {
     showUsernameMessage("Something went wrong. Please try again.", true);
   } finally {
     submitButton.disabled = false;
-  }
-});
-
-// ---------- Change email ----------
-emailForm.addEventListener("submit", async function (event) {
-  event.preventDefault();
-  showFormMessage(emailMessage, "");
-  const newEmail = newEmailInput.value.trim();
-  const currentPassword = emailCurrentPassword.value;
-
-  if (!currentUser?.email) {
-    showFormMessage(emailMessage, "Could not identify your current email.", true);
-    return;
-  }
-  if (newEmail.toLowerCase() === currentUser.email.toLowerCase()) {
-    showFormMessage(emailMessage, "That is already your current email.", true);
-    return;
-  }
-
-  const button = emailForm.querySelector("button[type='submit']");
-  button.disabled = true;
-  try {
-    const { error: verifyError } = await db.auth.signInWithPassword({
-      email: currentUser.email,
-      password: currentPassword
-    });
-    if (verifyError) {
-      showFormMessage(emailMessage, "Current password is incorrect.", true);
-      return;
-    }
-
-    const redirectTo = "account.html";
-    const { error } = await db.auth.updateUser(
-      { email: newEmail },
-      { emailRedirectTo: redirectTo }
-    );
-    if (error) {
-      showFormMessage(emailMessage, error.message, true);
-      return;
-    }
-
-    emailCurrentPassword.value = "";
-    newEmailInput.value = "";
-    showFormMessage(emailMessage, "Confirmation email sent. Follow the instructions in your email to complete the change.");
-  } catch (error) {
-    console.error(error);
-    showFormMessage(emailMessage, "Something went wrong. Please try again.", true);
-  } finally {
-    button.disabled = false;
-  }
-});
-
-// ---------- Start password-change flow ----------
-passwordForm.addEventListener("submit", async function (event) {
-  event.preventDefault();
-  showFormMessage(passwordMessage, "");
-  if (!currentUser?.email) {
-    showFormMessage(passwordMessage, "Could not identify your account email.", true);
-    return;
-  }
-
-  const currentPassword = passwordCurrentPassword.value;
-  const button = passwordForm.querySelector("button[type='submit']");
-  button.disabled = true;
-  try {
-    const { error: verifyError } = await db.auth.signInWithPassword({
-      email: currentUser.email,
-      password: currentPassword
-    });
-    if (verifyError) {
-      showFormMessage(passwordMessage, "Current password is incorrect.", true);
-      return;
-    }
-
-    const redirectTo = "update-password.html";
-    const { error } = await db.auth.resetPasswordForEmail(currentUser.email, { redirectTo });
-    if (error) {
-      showFormMessage(passwordMessage, error.message, true);
-      return;
-    }
-
-    passwordCurrentPassword.value = "";
-    showFormMessage(passwordMessage, "Verification email sent. Open its link to choose your new password.");
-  } catch (error) {
-    console.error(error);
-    showFormMessage(passwordMessage, "Something went wrong. Please try again.", true);
-  } finally {
-    button.disabled = false;
   }
 });
 
