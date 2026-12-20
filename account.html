@@ -137,60 +137,8 @@
                   <h2>Security Settings</h2>
                 </div>
               </div>
-
-              <div class="account-security-grid">
-
-                <div class="card">
-                  <h3>Change email</h3>
-                  <p class="settings-description">
-                    Update the email address associated with your account.
-                  </p>
-
-                  <form id="emailForm">
-                    <label>New email
-                      <input type="email" id="newEmailInput"
-                            autocomplete="email" required>
-                    </label>
-
-                    <label>Current password
-                      <input type="password" id="emailCurrentPassword"
-                            autocomplete="current-password" required>
-                    </label>
-
-                    <button type="submit" class="btn btn-primary btn-small">
-                      Change email
-                    </button>
-
-                    <p id="emailMessage" class="auth-message" role="status"></p>
-                    <p class="auth-hint">
-                      You may need to confirm the change through an email sent by Supabase.
-                    </p>
-                  </form>
-                </div>
-
-                <div class="card">
-                  <h3>Change password</h3>
-                  <p class="settings-description">
-                    Secure your account by updating your password.
-                  </p>
-
-                  <form id="passwordForm">
-                    <label>Current password
-                      <input type="password" id="passwordCurrentPassword"
-                            autocomplete="current-password" required>
-                    </label>
-
-                    <button type="submit" class="btn btn-primary btn-small">
-                      Verify and send confirmation email
-                    </button>
-
-                    <p id="passwordMessage" class="auth-message" role="status"></p>
-                    <p class="auth-hint">
-                      We will email you a secure link to set your new password.
-                    </p>
-                  </form>
-                </div>
-
+              <div class="card">
+                <p>Email changes and password recovery are not yet available in this Neon migration preview. These features need a separate implementation for Neon Managed Auth.</p>
               </div>
             </section>
 
