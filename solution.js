@@ -193,7 +193,7 @@ function renderInfo(problem, solution) {
 }
 
 // =====================================================
-// 10. Load solution from Supabase
+// 10. Load solution from Neon Data API
 // =====================================================
 
 async function loadSolution() {
