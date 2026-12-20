@@ -300,7 +300,7 @@ async function loadProblems() {
     .from("problems")
     .select("id, title, topic, difficulty, tags")
     .order("id");
-  console.log("Supabase request took", Math.round(performance.now() - startedAt), "ms");
+  console.log("Neon Data API request took", Math.round(performance.now() - startedAt), "ms");
 
   if (error) {
     console.log(error);
