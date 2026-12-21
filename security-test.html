@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Security Tests - MathWorld</title>
+  <link rel="icon" href="MathWorldLogo v1.1.png">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .security-test-list { display: grid; gap: 12px; margin: 20px 0; }
+    .security-test-item { padding: 14px 16px; border: 1px solid var(--border-color, #555); border-radius: 10px; }
+    .security-test-item h3 { margin: 0 0 6px; font-size: 1rem; }
+    .security-test-item p { margin: 0; overflow-wrap: anywhere; }
+    .security-test-status { font-weight: 700; margin-right: 8px; }
+    .security-test-status.pass { color: #16834a; }
+    .security-test-status.fail { color: #c0392b; }
+    .security-test-status.info { color: #b7791f; }
+  </style>
+  <script type="application/x-neon-script" data-neon-src="security-test.js"></script>
+</head>
+<body>
+  <div class="layout">
+    <nav class="sidebar" id="sidebar"></nav>
+    <main>
+      <p class="account-eyebrow">MATHWORLD / MIGRATION PREVIEW</p>
+      <h1>Security checks</h1>
+      <p>This page runs read-only checks against the isolated Neon test branch. It does not create, edit, or delete database records.</p>
+      <div class="card">
+        <p id="securityIdentity">Checking your session...</p>
+        <button id="runSecurityTests" class="btn btn-primary" type="button" disabled>Run security checks</button>
+        <p id="securitySummary" role="status"></p>
+      </div>
+      <div id="securityResults" class="security-test-list" aria-live="polite"></div>
+      <p><a href="account.html">Back to My Account</a></p>
+    </main>
+    <footer class="site-footer" id="siteFooter"></footer>
+  </div>
+  <script type="application/x-neon-script" data-neon-src="layout.js"></script>
+  <script type="application/x-neon-script" data-neon-src="auth-ui.js"></script>
+  <script type="module" src="neon-bootstrap.js"></script>
+</body>
+</html>
