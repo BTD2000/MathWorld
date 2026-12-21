@@ -1,5 +1,5 @@
 /* Read-only security checks for the isolated MathWorld Neon test branch. */
-document.addEventListener("DOMContentLoaded", async () => {
+(async function runSecurityTestSetup() {
   const identity = document.getElementById("securityIdentity");
   const runButton = document.getElementById("runSecurityTests");
   const summary = document.getElementById("securitySummary");
@@ -103,4 +103,4 @@ document.addEventListener("DOMContentLoaded", async () => {
     summary.textContent = passed + " passed, " + failed + " failed. These were read-only checks; no database rows were changed.";
     runButton.disabled = false;
   });
-});
+})();
