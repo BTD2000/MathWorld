@@ -3,7 +3,7 @@
    PURPOSE: Review and manage submitted problem suggestions.
    ===================================================== */
 
-document.addEventListener("DOMContentLoaded", async () => {
+(async function initSuggestionsPage() {
   const suggestionsList = document.getElementById("suggestions-list");
 
   function createTextElement(tag, text, className = "") {
@@ -149,4 +149,4 @@ document.addEventListener("DOMContentLoaded", async () => {
       suggestionsList.appendChild(card);
     });
   }
-});
+})();
