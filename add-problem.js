@@ -3,7 +3,7 @@
    PURPOSE: Handle problem submission by authorized contributors.
    ===================================================== */
 
-document.addEventListener("DOMContentLoaded", async () => {
+(async function initAddProblemPage() {
   const form = document.getElementById("problemForm");
   const message = document.getElementById("problemMessage");
   const submitButton = document.getElementById("submitProblem");
@@ -69,4 +69,4 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     submitButton.disabled = false;
   });
-});
+})();
