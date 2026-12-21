@@ -3,7 +3,7 @@
    PURPOSE: Handle community problem suggestions.
    ===================================================== */
 
-document.addEventListener("DOMContentLoaded", async () => {
+(async function initSuggestProblemPage() {
   const form = document.getElementById("suggestionForm");
   const submitButton = document.getElementById("submitSuggestion");
   const message = document.getElementById("suggestionMessage");
@@ -141,4 +141,4 @@ document.addEventListener("DOMContentLoaded", async () => {
       submitButton.disabled = false;
     }
   });
-});
+})();
